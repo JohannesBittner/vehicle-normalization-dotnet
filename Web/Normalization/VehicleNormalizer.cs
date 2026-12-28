@@ -27,7 +27,7 @@ public class VehicleNormalizer : IVehicleNormalizer
     private static readonly string[] LegalSuffixes =
     [
         "gmbh & co. kg", "gmbh", "ag", "kg", "se", "co. kg", "ltd.", "ltd", "plc", "inc.", "inc",
-        "corp.", "corporation", "llc", "s.a.", "sa", "s.p.a.", "spa", "n.v.", "b.v.", "group",
+        "corp.", "corp", "corporation", "llc", "s.a.", "sa", "s.p.a.", "spa", "n.v.", "b.v.", "group"
     ];
 
     private static readonly Regex LegalSuffix = new(

@@ -9,6 +9,7 @@ public class VehicleNormalizerTests
     [InlineData("Volkswagen AG", "Volkswagen")]
     [InlineData("Harley-Davidson, Inc.", "Harley-Davidson")]
     [InlineData("toyota", "Toyota")]
+    [InlineData("toyota motor corp", "Toyota Motor")]
     public void Marke_wird_vereinheitlicht(string raw, string expected) =>
         Assert.Equal(expected, VehicleNormalizer.NormalizeBrand(raw));
 
