@@ -1,7 +1,68 @@
 ﻿@page "/"
+@rendermode InteractiveServer
+@using Web.Normalization
+@inject IVehicleNormalizer Normalizer
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Fahrzeugdaten normalisieren</PageTitle>
+<h1>Fahrzeugdaten normalisieren</h1>
 
-<h1>Hello, world!</h1>
+<label class="form-label d-block">Beispiel laden
+    <select class="form-select" @onchange="LoadExample">
+        <option value="">Selbst eintippen</option>
+        <option value="golf">PKW: VW Golf</option>
+        <option value="harley">Motorrad: Harley-Davidson</option>
+    </select>
+</label>
 
-Welcome to your new app.
+<EditForm Model="input" OnValidSubmit="Submit" FormName="vehicle">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <label class="form-label d-block">Fahrzeugtyp
+        <InputSelect class="form-select" @bind-Value="input.VehicleType">
+            <option value="@VehicleType.Car">PKW</option>
+            <option value="@VehicleType.Motorcycle">Motorrad</option>
+        </InputSelect>
+    </label>
+    <label class="form-label d-block">Marke <InputText class="form-control" @bind-Value="input.Brand" /></label>
+    <label class="form-label d-block">Modell <InputText class="form-control" @bind-Value="input.Model" /></label>
+    <label class="form-label d-block">VIN <InputText class="form-control" @bind-Value="input.Vin" /></label>
+    <label class="form-label d-block">Hubraum (ccm) <InputNumber class="form-control" @bind-Value="input.DisplacementCcm" /></label>
+    <label class="form-label d-block">Leistung (kW) <InputNumber class="form-control" @bind-Value="input.PowerKw" /></label>
+
+    <button type="submit" class="btn btn-primary">Normalisieren</button>
+</EditForm>
+
+@if (result is not null)
+{
+    <h2 class="mt-4">Ergebnis</h2>
+    <ul>
+        <li>Marke: @result.Brand</li>
+        <li>Modell: @result.Model</li>
+        <li>VIN: @result.Vin (@(result.VinValid ? "Format gültig" : "Format ungültig"))</li>
+        <li>Hubraum: @result.DisplacementCcm ccm (@Plausibility(result.DisplacementPlausible))</li>
+        <li>Leistung: @result.PowerKw kW (@Plausibility(result.PowerPlausible))</li>
+    </ul>
+}
+
+@code {
+    private VehicleInput input = new();
+
+    private void LoadExample(ChangeEventArgs e)
+    {
+        input = e.Value?.ToString() switch
+        {
+            "golf" => new() { Brand = "Volkswagen AG", Model = "golf viii gti",
+                Vin = "wvwzzz1kzaw000001", DisplacementCcm = 1984, PowerKw = 180 },
+            "harley" => new() { VehicleType = VehicleType.Motorcycle, Brand = "harley davidson",
+                Model = "sportster", Vin = "1hd1aaaa1aa000001", DisplacementCcm = 1202, PowerKw = 50 },
+            _ => new()
+        };
+        result = null;
+    }
+    private VehicleResult? result;
+
+    private void Submit() => result = Normalizer.Normalize(input);
+
+    private static string Plausibility(bool ok) => ok ? "plausibel" : "nicht plausibel";
+}
