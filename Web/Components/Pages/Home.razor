@@ -4,49 +4,94 @@
 @inject IVehicleNormalizer Normalizer
 
 <PageTitle>Fahrzeugdaten normalisieren</PageTitle>
-<h1>Fahrzeugdaten normalisieren</h1>
 
-<label class="form-label d-block">Beispiel laden
-    <select class="form-select" @onchange="LoadExample">
-        <option value="">Selbst eintippen</option>
-        <option value="golf">PKW: VW Golf</option>
-        <option value="harley">Motorrad: Harley-Davidson</option>
-    </select>
-</label>
+<h1 class="h3 mt-3">Fahrzeugdaten normalisieren</h1>
+<p class="text-muted">Marke und Modell vereinheitlichen, VIN-Format und Plausibilität prüfen.</p>
 
-<EditForm Model="input" OnValidSubmit="Submit" FormName="vehicle">
-    <DataAnnotationsValidator />
-    <ValidationSummary />
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Eingabe</div>
+            <div class="card-body">
+                <label class="form-label d-block">Beispiel laden
+                    <select class="form-select" @onchange="LoadExample">
+                        <option value="">Selbst eintippen</option>
+                        <option value="golf">PKW: VW Golf</option>
+                        <option value="harley">Motorrad: Harley-Davidson</option>
+                    </select>
+                </label>
 
-    <label class="form-label d-block">Fahrzeugtyp
-        <InputSelect class="form-select" @bind-Value="input.VehicleType">
-            <option value="@VehicleType.Car">PKW</option>
-            <option value="@VehicleType.Motorcycle">Motorrad</option>
-        </InputSelect>
-    </label>
-    <label class="form-label d-block">Marke <InputText class="form-control" @bind-Value="input.Brand" /></label>
-    <label class="form-label d-block">Modell <InputText class="form-control" @bind-Value="input.Model" /></label>
-    <label class="form-label d-block">VIN <InputText class="form-control" @bind-Value="input.Vin" /></label>
-    <label class="form-label d-block">Hubraum (ccm) <InputNumber class="form-control" @bind-Value="input.DisplacementCcm" /></label>
-    <label class="form-label d-block">Leistung (kW) <InputNumber class="form-control" @bind-Value="input.PowerKw" /></label>
+                <EditForm Model="input" OnValidSubmit="Submit" FormName="vehicle">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
 
-    <button type="submit" class="btn btn-primary">Normalisieren</button>
-</EditForm>
+                    <div class="row g-3">
+                        <label class="col-12 form-label">Fahrzeugtyp
+                            <InputSelect class="form-select" @bind-Value="input.VehicleType">
+                                <option value="@VehicleType.Car">PKW</option>
+                                <option value="@VehicleType.Motorcycle">Motorrad</option>
+                            </InputSelect>
+                        </label>
+                        <label class="col-md-6 form-label">Marke
+                            <InputText class="form-control" @bind-Value="input.Brand" placeholder="z. B. vw" />
+                        </label>
+                        <label class="col-md-6 form-label">Modell
+                            <InputText class="form-control" @bind-Value="input.Model" placeholder="z. B. golf gti" />
+                        </label>
+                        <label class="col-12 form-label">VIN
+                            <InputText class="form-control font-monospace" @bind-Value="input.Vin" placeholder="17 Zeichen, ohne I, O, Q" />
+                        </label>
+                        <label class="col-md-6 form-label">Hubraum (ccm)
+                            <InputNumber class="form-control" @bind-Value="input.DisplacementCcm" />
+                        </label>
+                        <label class="col-md-6 form-label">Leistung (kW)
+                            <InputNumber class="form-control" @bind-Value="input.PowerKw" />
+                        </label>
+                    </div>
 
-@if (result is not null)
-{
-    <h2 class="mt-4">Ergebnis</h2>
-    <ul>
-        <li>Marke: @result.Brand</li>
-        <li>Modell: @result.Model</li>
-        <li>VIN: @result.Vin (@(result.VinValid ? "Format gültig" : "Format ungültig"))</li>
-        <li>Hubraum: @result.DisplacementCcm ccm (@Plausibility(result.DisplacementPlausible))</li>
-        <li>Leistung: @result.PowerKw kW (@Plausibility(result.PowerPlausible))</li>
-    </ul>
-}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">Normalisieren</button>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Ergebnis</div>
+            @if (result is null)
+            {
+                <div class="card-body text-muted">Noch kein Ergebnis. Lade ein Beispiel oder gib Daten ein.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Marke</span><strong>@result.Brand</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Modell</span><strong>@result.Model</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>VIN <span class="@Badge(result.VinValid)">@(result.VinValid ? "Format gültig" : "Format ungültig")</span></span>
+                        <strong class="font-monospace">@result.Vin</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Hubraum <span class="@Badge(result.DisplacementPlausible)">@Plausibility(result.DisplacementPlausible)</span></span>
+                        <strong>@result.DisplacementCcm ccm</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Leistung <span class="@Badge(result.PowerPlausible)">@Plausibility(result.PowerPlausible)</span></span>
+                        <strong>@result.PowerKw kW</strong>
+                    </li>
+                </ul>
+            }
+        </div>
+    </div>
+</div>
 
 @code {
     private VehicleInput input = new();
+    private VehicleResult? result;
 
     private void LoadExample(ChangeEventArgs e)
     {
@@ -60,9 +105,10 @@
         };
         result = null;
     }
-    private VehicleResult? result;
 
     private void Submit() => result = Normalizer.Normalize(input);
+
+    private static string Badge(bool ok) => ok ? "badge text-bg-success ms-2" : "badge text-bg-danger ms-2";
 
     private static string Plausibility(bool ok) => ok ? "plausibel" : "nicht plausibel";
 }
