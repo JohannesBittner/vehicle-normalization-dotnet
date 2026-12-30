@@ -1,0 +1,74 @@
+@page "/verlauf"
+@using Microsoft.EntityFrameworkCore
+@using Web.Data
+@inject IDbContextFactory<AppDbContext> DbFactory
+
+<PageTitle>Verlauf</PageTitle>
+
+<h1 class="h3 mt-3">Verlauf</h1>
+<p class="text-muted">Die letzten 20 Normalisierungen.</p>
+
+@if (entries is null)
+{
+    <p>Lädt…</p>
+}
+else if (entries.Count == 0)
+{
+    <p class="text-muted">Noch keine Einträge.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr><th>Zeitpunkt</th><th>Typ</th><th>Marke</th><th>Modell</th><th>VIN</th><th>Hubraum</th><th>Leistung</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var entry in entries)
+            {
+                <tr>
+                    <td>@entry.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>
+                        @(entry.VehicleType == Web.Normalization.VehicleType.Car ? "PKW" : "Motorrad")
+                        @if (Web.Normalization.VehicleNormalizer.TypeLooksWrong(entry.VehicleType, entry.DisplacementCcm, entry.PowerKw))
+                        {
+                            <span class="badge text-bg-warning ms-2">Typ prüfen</span>
+                        }
+                    </td>
+                    <td>@entry.Brand</td>
+                    <td>@entry.Model</td>
+                    <td class="font-monospace">
+                        @entry.Vin
+                        @if (!entry.VinValid)
+                        {
+                            <span class="badge text-bg-danger ms-2">Ungültig</span>
+                        }
+                    </td>
+                    <td class="font-monospace">
+                        @entry.DisplacementCcm ccm
+                        @if (!entry.DisplacementPlausible)
+                        {
+                            <span class="badge text-bg-danger ms-2">Unplausibel</span>
+                        }
+                    </td>
+                    <td class="font-monospace">
+                        @entry.PowerKw kW
+                        @if (!entry.PowerPlausible)
+                        {
+                            <span class="badge text-bg-danger ms-2">Unplausibel</span>
+                        }
+                    </td>  
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<HistoryEntry>? entries;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        entries = await db.History.OrderByDescending(e => e.CreatedAt).Take(20).ToListAsync();
+    }
+}
