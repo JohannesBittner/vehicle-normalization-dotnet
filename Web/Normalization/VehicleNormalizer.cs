@@ -96,7 +96,7 @@ public class VehicleNormalizer : IVehicleNormalizer
         return TitleCase(token);
     }
 
-    // Verhält sich wie str.title() in Python: groß nach jedem Nicht-Buchstaben.
+    // Verhält sich wie str.title() in Python: Erster Buchstabe jedes Wortes groß, Rest klein.
     private static string TitleCase(string value)
     {
         var chars = value.ToCharArray();
@@ -106,5 +106,18 @@ public class VehicleNormalizer : IVehicleNormalizer
             chars[i] = startsWord ? char.ToUpperInvariant(chars[i]) : char.ToLowerInvariant(chars[i]);
         }
         return new string(chars);
+    }
+
+    public static bool TypeLooksWrong(VehicleType type, int ccm, int kw)
+    {
+        bool Fits(VehicleType t)
+        {
+            var r = new VehicleNormalizer().Normalize(
+                new VehicleInput { VehicleType = t, DisplacementCcm = ccm, PowerKw = kw });
+            return r.DisplacementPlausible && r.PowerPlausible;
+        }
+
+        var other = type == VehicleType.Car ? VehicleType.Motorcycle : VehicleType.Car;
+        return !Fits(type) && Fits(other);
     }
 }

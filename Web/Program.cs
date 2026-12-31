@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using Web.Components;
+using Web.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,8 +13,14 @@ builder.Services.AddSingleton<Web.Normalization.IVehicleNormalizer, Web.Normaliz
 
 builder.Services.AddValidation();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+builder.Services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite("Data Source=history.db"));
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext().Database.Migrate();
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

@@ -2,6 +2,9 @@
 @rendermode InteractiveServer
 @using Web.Normalization
 @inject IVehicleNormalizer Normalizer
+@using Web.Data
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> DbFactory
 
 <PageTitle>Fahrzeugdaten normalisieren</PageTitle>
 
@@ -17,7 +20,12 @@
                     <select class="form-select" @onchange="LoadExample">
                         <option value="">Selbst eintippen</option>
                         <option value="golf">PKW: VW Golf</option>
+                        <option value="bmw">PKW: BMW 3er</option>
+                        <option value="toyota">PKW: Toyota mit Rechtsform</option>
+                        <option value="vin">PKW: VIN mit Fehler</option>
                         <option value="harley">Motorrad: Harley-Davidson</option>
+                        <option value="ducati">Motorrad: Ducati</option>
+                        <option value="typ">Motorrad als PKW erfasst</option>
                     </select>
                 </label>
 
@@ -84,6 +92,11 @@
                         <strong>@result.PowerKw kW</strong>
                     </li>
                 </ul>
+                <div class="card-body">
+                    <button class="btn btn-outline-primary w-100" @onclick="Save" disabled="@saved">
+                        @saveText
+                    </button>
+                </div>
             }
         </div>
     </div>
@@ -97,18 +110,70 @@
     {
         input = e.Value?.ToString() switch
         {
-            "golf" => new() { Brand = "Volkswagen AG", Model = "golf viii gti",
+            "golf" => new() { Brand = "Volkswagen AG", Model = "golf viii gti", 
                 Vin = "wvwzzz1kzaw000001", DisplacementCcm = 1984, PowerKw = 180 },
-            "harley" => new() { VehicleType = VehicleType.Motorcycle, Brand = "harley davidson",
-                Model = "sportster", Vin = "1hd1aaaa1aa000001", DisplacementCcm = 1202, PowerKw = 50 },
+            "bmw" => new() { Brand = "Bayerische Motoren Werke AG", Model = "3ER", 
+                Vin = "wba8e9c50gk000001", DisplacementCcm = 1998, PowerKw = 135 },
+            "toyota" => new() { Brand = "toyota motor corp", Model = "corolla", 
+                Vin = "jtdbr32e720000001", DisplacementCcm = 1798, PowerKw = 90 },
+            "vin" => new() { Brand = "audi", Model = "a3", 
+                Vin = "wauzzz8v0ka00000o", DisplacementCcm = 1498, PowerKw = 110 },
+            "harley" => new() { VehicleType = VehicleType.Motorcycle, Brand = "harley davidson", Model = "sportster", 
+                Vin = "1hd1aaaa1aa000001", DisplacementCcm = 1202, PowerKw = 50 },
+            "ducati" => new() { VehicleType = VehicleType.Motorcycle, Brand = "ducati", Model = "monster",
+                Vin = "zdm1rawb0kb000001", DisplacementCcm = 937, PowerKw = 82 },
+            "typ" => new() {
+    Brand = "yamaha", Model = "mt",
+                Vin = "jyarj1234ka000001", DisplacementCcm = 125, PowerKw = 11 },
             _ => new()
         };
         result = null;
     }
 
-    private void Submit() => result = Normalizer.Normalize(input);
+    private bool saved;
+    private string saveText = "In Verlauf speichern";
+
+    private void Submit()
+    {
+        result = Normalizer.Normalize(input);
+        saved = false;
+        saveText = "In Verlauf speichern";
+    }
+
+    private async Task Save()
+    {
+        if (result is null || saved) return;
+        saved = true;  // verhindert mehrfaches Speichern, falls der Benutzer den Button mehrfach klickt
+        var r = result;  // lokale Kopie, da result sich ändern kann, während der Task läuft
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var exists = await db.History.AnyAsync(e => 
+            e.VehicleType == r.VehicleType && e.Brand == r.Brand && e.Model == r.Model &&
+            e.Vin == r.Vin && e.DisplacementCcm == r.DisplacementCcm && e.PowerKw == r.PowerKw);
+
+        if (exists)
+        {
+            saveText = "Bereits im Verlauf";
+            return;
+        }
+
+        db.History.Add(new HistoryEntry
+        {
+            CreatedAt = DateTime.UtcNow, 
+            VehicleType = result.VehicleType,
+            Brand = result.Brand, 
+            Model = result.Model,
+            Vin = result.Vin, 
+            VinValid = result.VinValid,
+            DisplacementCcm = result.DisplacementCcm, 
+            DisplacementPlausible = result.DisplacementPlausible,
+            PowerKw = result.PowerKw, 
+            PowerPlausible = result.PowerPlausible
+        });
+        await db.SaveChangesAsync();
+        saveText = "Gespeichert";
+    }
 
     private static string Badge(bool ok) => ok ? "badge text-bg-success ms-2" : "badge text-bg-danger ms-2";
-
-    private static string Plausibility(bool ok) => ok ? "plausibel" : "nicht plausibel";
+    private static string Plausibility(bool ok) => ok ? "plausibel" : "unplausibel";
 }
