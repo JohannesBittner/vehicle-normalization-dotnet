@@ -21,8 +21,12 @@ Voraussetzung ist das .NET 10 SDK.
 ```bash
 dotnet run --project Web
 ```
+Die Adresse steht in der Konsole. Die Datenbank wird beim Start automatisch angelegt.
 
-## Verlaufs-Tabelle leeren 
+### Verlaufs leeren 
+
+App beenden, dann:
+
 ```bash
 rm Web/history.db*
 ```
@@ -52,7 +56,7 @@ Fehlende Pflichtfelder führen zu `400`. Ein falsches VIN-Format oder unplausibl
 
 ### Verlauf
 - Tabellarische Übersicht der zuletzt gespeicherten Normalisierungen (ohne Duplikate)
-- Enthält ID, Zeitstempel, Fahrzeugtyp, Marke, Modell, VIN, Hubraum und Leistung inklusive Status-Hinweisen
+- Enthält Zeitstempel, Fahrzeugtyp, Marke, Modell, VIN, Hubraum und Leistung inklusive Status-Hinweisen
 
 ![Screenshot der Verlaufs-Ansicht](Docs/frontend_Verlauf.png)
 
